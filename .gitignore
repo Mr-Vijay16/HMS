@@ -10,8 +10,7 @@ env/
 # Django
 staticfiles/
 
-# Database
-db.sqlite3
+
 
 # Environment variables
 .env
