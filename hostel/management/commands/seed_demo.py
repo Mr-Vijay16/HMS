@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -18,12 +20,13 @@ class Command(BaseCommand):
             ("ST001", "Arun Kumar", "arun@example.com", "9876500001", "B.Tech CSE", 2),
             ("ST002", "Priya Sharma", "priya@example.com", "9876500002", "B.Tech ECE", 3),
             ("ST003", "Rahul Verma", "rahul@example.com", "9876500003", "MBA", 1),
-            ("ST004", "Sneha Reddy", "sneha@example.com", "9876500004", "B.Sc Physics", 1),
-            ("ST005", "Imran Khan", "imran@example.com", "9876500005", "BCA", 3),
+            ("ST004", "Sneha Reddy", "sneha@example.com", "9876500004", "B.Sc", 1),
+            ("ST005", "Imran Khan", "imran@example.com", "9876500005", "MCA", 2),
         ]
         for sid, name, email, phone, course, year in data:
             Student.objects.get_or_create(student_id=sid, defaults=dict(
-                student_name=name, email=email, phone_number=phone, course=course, year=year))
+                student_name=name, email=email, phone_number=phone, course=course, year=year,
+                enrollment_date=date(2025, 7, 1)))
         for num, rtype, beds, floor in [("101", "AC", 2, 1), ("102", "Non-AC", 3, 1), ("201", "AC", 4, 2), ("202", "Non-AC", 2, 2)]:
             Room.objects.get_or_create(room_number=num, defaults=dict(
                 room_type=rtype, total_beds=beds, available_beds=beds, floor_number=floor))

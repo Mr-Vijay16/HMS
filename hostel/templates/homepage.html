@@ -1,16 +1,62 @@
 {% extends "master.html" %}
+{% load static %}
 {% block title %}Welcome{% endblock title %}
 {% block content %}
-<div class="hero text-center mb-4">
-  <i class="bi bi-building display-4"></i>
-  <h1 class="mt-2 fs-2">Hostel Management System</h1>
-  <p class="mb-3 opacity-75">Rooms, allocations, fees and complaints &mdash; managed in one place.</p>
-  <a href="{% url 'login' %}" class="btn btn-light btn-sm px-3 me-2"><i class="bi bi-box-arrow-in-right me-1"></i>Login</a>
-  <a href="{% url 'signup' %}" class="btn btn-outline-light btn-sm px-3"><i class="bi bi-person-plus me-1"></i>Create Account</a>
-</div>
+<section class="land-hero">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
+  <div class="land-logo hero-in"><i class="bi bi-building"></i></div>
+  <h1 class="land-title hero-in d1">Hostel Management System</h1>
+  <p class="land-sub hero-in d2 mb-0">Easily manage <span class="typed-word" id="typed"></span></p>
+  <div class="land-cta hero-in d3">
+    <a href="{% url 'login' %}" class="btn btn-light btn-sm"><i class="bi bi-person me-1"></i>Student Login</a>
+    <a href="{% url 'signup' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-person-plus me-1"></i>Create Account</a>
+    <a href="{% url 'admin_login' %}" class="btn btn-warning btn-sm"><i class="bi bi-shield-lock me-1"></i>Admin Login</a>
+  </div>
+</section>
+
+<h2 class="land-section-title reveal">Everything your hostel needs</h2>
 <div class="row g-3">
-  <div class="col-md-4"><div class="stat-card"><div class="stat-icon"><i class="bi bi-door-open"></i></div><div><strong>Rooms &amp; Allocation</strong><div class="stat-label">Live bed availability with safe allocation rules.</div></div></div></div>
-  <div class="col-md-4"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-cash-coin"></i></div><div><strong>Fee Tracking</strong><div class="stat-label">Paid and pending fee records for every student.</div></div></div></div>
-  <div class="col-md-4"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-chat-left-text"></i></div><div><strong>Complaints</strong><div class="stat-label">Raise issues and track them until resolved.</div></div></div></div>
+  <div class="col-12 col-sm-6 col-lg-4 reveal"><div class="feature"><div class="stat-icon"><i class="bi bi-people"></i></div><strong>Student Records</strong><div class="stat-label">Register, approve and search students by course and year.</div></div></div>
+  <div class="col-12 col-sm-6 col-lg-4 reveal" style="transition-delay:.08s"><div class="feature"><div class="stat-icon cyan"><i class="bi bi-door-open"></i></div><strong>Rooms &amp; Beds</strong><div class="stat-label">Live bed availability for AC and Non-AC rooms.</div></div></div>
+  <div class="col-12 col-sm-6 col-lg-4 reveal" style="transition-delay:.16s"><div class="feature"><div class="stat-icon green"><i class="bi bi-key"></i></div><strong>Smart Allocation</strong><div class="stat-label">One student, one room. Capacity is always respected.</div></div></div>
+  <div class="col-12 col-sm-6 col-lg-4 reveal"><div class="feature"><div class="stat-icon orange"><i class="bi bi-cash-coin"></i></div><strong>Fee Tracking</strong><div class="stat-label">Paid and pending fees, with a ready pending list.</div></div></div>
+  <div class="col-12 col-sm-6 col-lg-4 reveal" style="transition-delay:.08s"><div class="feature"><div class="stat-icon red"><i class="bi bi-chat-left-text"></i></div><strong>Complaints</strong><div class="stat-label">Raise issues and follow them until resolved.</div></div></div>
+  <div class="col-12 col-sm-6 col-lg-4 reveal" style="transition-delay:.16s"><div class="feature"><div class="stat-icon"><i class="bi bi-file-earmark-bar-graph"></i></div><strong>Reports</strong><div class="stat-label">Download Excel and PDF reports in one click.</div></div></div>
 </div>
+
+<h2 class="land-section-title reveal">How it works</h2>
+<div class="row g-2">
+  <div class="col-6 col-md-3 reveal"><div class="step"><div class="step-num">1</div><strong>Register</strong><div class="stat-label">Sign up with your Student ID.</div></div></div>
+  <div class="col-6 col-md-3 reveal" style="transition-delay:.1s"><div class="step"><div class="step-num">2</div><strong>Get approved</strong><div class="stat-label">The admin reviews your request.</div></div></div>
+  <div class="col-6 col-md-3 reveal" style="transition-delay:.2s"><div class="step"><div class="step-num">3</div><strong>Get a room</strong><div class="stat-label">A bed is allocated to you.</div></div></div>
+  <div class="col-6 col-md-3 reveal" style="transition-delay:.3s"><div class="step"><div class="step-num">4</div><strong>Stay connected</strong><div class="stat-label">Track fees and complaints.</div></div></div>
+</div>
+<p class="land-foot">&copy; Hostel Management System</p>
 {% endblock content %}
+{% block extra_js %}
+<script>
+(function () {
+  /* typing effect */
+  var words = ['Rooms', 'Allocations', 'Fees', 'Complaints', 'Reports', 'Students'];
+  var el = document.getElementById('typed'), w = 0, c = 0, del = false;
+  function tick() {
+    var word = words[w];
+    el.textContent = word.substring(0, c);
+    if (!del && c === word.length) { del = true; return setTimeout(tick, 1200); }
+    if (del && c === 0) { del = false; w = (w + 1) % words.length; }
+    c += del ? -1 : 1;
+    setTimeout(tick, del ? 50 : 110);
+  }
+  if (el) { tick(); }
+
+  /* reveal on scroll */
+  var items = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.15 });
+    items.forEach(function (i) { io.observe(i); });
+  } else { items.forEach(function (i) { i.classList.add('in'); }); }
+})();
+</script>
+{% endblock extra_js %}

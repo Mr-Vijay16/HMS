@@ -1,26 +1,15 @@
-{% if form.non_field_errors %}
-<div class="alert alert-danger py-2">
-  {% for e in form.non_field_errors %}
-  <div>{{ e }}</div>
-  {% endfor %}
-</div>
-{% endif %}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
 <div class="row g-3">
   {% for field in form %}
-  <div
-    class="{% if field.widget_type == 'textarea' %}col-12{% else %}col-md-6{% endif %}"
-  >
-    <label class="form-label" for="{{ field.id_for_label }}"
-      >{{ field.label }}{% if field.field.required %}
-      <span class="text-danger">*</span>{% endif %}</label
-    >
-    {{ field }} {% for e in field.errors %}
-    <div class="text-danger small mt-1">
-      <i class="bi bi-exclamation-circle"></i> {{ e }}
-    </div>
-    {% endfor %} {% if field.help_text %}
-    <div class="form-text">{{ field.help_text|safe }}</div>
-    {% endif %}
+  <div class="{% if field.widget_type == 'textarea' %}col-12{% else %}col-md-6{% endif %}">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+    {% if field.widget_type == 'radioselect' %}
+      <div class="pt-1">{% for radio in field %}
+        <div class="form-check form-check-inline">{{ radio.tag }}<label class="form-check-label fw-semibold" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>
+      {% endfor %}</div>
+    {% else %}{{ field }}{% endif %}
+    {% for e in field.errors %}<div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>{% endfor %}
+    {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
   </div>
   {% endfor %}
 </div>

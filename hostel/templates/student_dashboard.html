@@ -10,6 +10,8 @@
   <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div><div><div class="stat-value">{{ pending_complaints }}</div><div class="stat-label">Pending Complaints</div></div></div></div>
 </div>
 
+{% if fee_due_count %}<div class="alert alert-warning py-2 d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle"></i>
+  <span>You have <strong>{{ fee_due_count }}</strong> pending fee record(s), total due <strong>&#8377;{{ fee_due|floatformat:2 }}</strong>. <a href="{% url 'fee_list' %}?status=Pending">View</a></span></div>{% endif %}
 <div class="row g-3">
   <div class="col-lg-7">
     <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-key me-2 text-primary"></i>My Room Allocation</span></div>

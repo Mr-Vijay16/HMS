@@ -34,7 +34,7 @@
       <div class="card-body-p row text-center g-2">
         <div class="col-4"><div class="stat-value">&#8377;{{ fees_collected|floatformat:2 }}</div><div class="stat-label">Collected</div></div>
         <div class="col-4"><div class="stat-value text-success">{{ fees_paid }}</div><div class="stat-label">Paid records</div></div>
-        <div class="col-4"><div class="stat-value text-warning">{{ fees_pending }}</div><div class="stat-label">Pending records</div></div>
+        <div class="col-4"><a class="text-decoration-none" href="{% url 'reports' %}?report_type=pending_fees&amp;action=generate"><div class="stat-value text-warning">{{ fees_pending }}</div><div class="stat-label">Pending list &rarr;</div></a></div>
       </div></div>
   </div>
 </div>

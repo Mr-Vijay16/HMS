@@ -9,7 +9,10 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils.html import format_html
 
+from django.utils import timezone
+
 from .models import (
+    MAX_YEAR, PG_COURSES, UG_COURSES,
     Complaint, Fee, Notification, Room, RoomAllocation, Student, StudentAccount,
     normalize_student_id, notify_admin,
 )
@@ -22,7 +25,9 @@ class BootstrapMixin:
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             w = field.widget
-            if isinstance(w, (forms.Select, forms.SelectMultiple)):
+            if isinstance(w, forms.RadioSelect):
+                cls = "form-check-input"
+            elif isinstance(w, (forms.Select, forms.SelectMultiple)):
                 cls = "form-select form-select-sm"
             elif isinstance(w, forms.CheckboxInput):
                 cls = "form-check-input"
@@ -105,9 +110,52 @@ class StyledPasswordChangeForm(BootstrapMixin, PasswordChangeForm):
 
 # ------------------------------ student ------------------------------------
 class StudentForm(BootstrapMixin, forms.ModelForm):
+    program_level = forms.ChoiceField(
+        label="Program Level", choices=Student.LEVEL_CHOICES, widget=forms.RadioSelect, initial="UG"
+    )
+    course = forms.ChoiceField(
+        label="Branch",
+        choices=[("", "Select Branch"),
+                 ("UG", [(c, c) for c in UG_COURSES]),
+                 ("PG", [(c, c) for c in PG_COURSES])],
+    )
+    year = forms.TypedChoiceField(
+        label="Year", coerce=int, empty_value=None,
+        choices=[("", "Select Year")] + [(i, f"Year {i}") for i in range(1, 5)],
+    )
+    enrollment_date = forms.DateField(
+        label="Enrollment Date",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        initial=timezone.localdate,
+    )
+
     class Meta:
         model = Student
-        fields = ["student_id", "student_name", "email", "phone_number", "course", "year"]
+        fields = ["student_id", "student_name", "email", "phone_number",
+                  "program_level", "course", "year", "enrollment_date"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        inst = self.instance
+        if inst.pk:
+            self.initial["program_level"] = "PG" if inst.course in PG_COURSES else inst.program_level
+            if inst.course and inst.course not in UG_COURSES + PG_COURSES:  # legacy value: keep it editable
+                self.fields["course"].choices = list(self.fields["course"].choices) + [
+                    ("Other", [(inst.course, inst.course)])]
+            if inst.year and inst.year > 4:
+                self.fields["year"].choices = list(self.fields["year"].choices) + [(inst.year, f"Year {inst.year}")]
+
+    def clean(self):
+        data = super().clean()
+        level, course, year = data.get("program_level"), data.get("course"), data.get("year")
+        if level and course:
+            if course in UG_COURSES and level != "UG":
+                self.add_error("course", f"{course} is an UG branch. Choose UG or pick a PG branch.")
+            elif course in PG_COURSES and level != "PG":
+                self.add_error("course", f"{course} is a PG branch. Choose PG or pick a UG branch.")
+        if level and year and year > MAX_YEAR[level]:
+            self.add_error("year", f"{level} courses have only {MAX_YEAR[level]} year(s).")
+        return data
 
     def clean_student_id(self):
         return normalize_student_id(self.cleaned_data["student_id"])
@@ -187,6 +235,10 @@ class RoomForm(BootstrapMixin, forms.ModelForm):
 class StudentSearchWidget(forms.Widget):
     """Type a student ID or name; matches are listed below the box (see student_search.js)."""
 
+    def __init__(self, only_available=True, attrs=None):
+        super().__init__(attrs)
+        self.only_available = only_available
+
     def render(self, name, value, attrs=None, renderer=None):
         field_id = (attrs or {}).get("id", f"id_{name}")
         label, pk = "", ""
@@ -198,12 +250,12 @@ class StudentSearchWidget(forms.Widget):
             if student:
                 label, pk = str(student), student.pk
         return format_html(
-            '<div class="student-search position-relative" data-url="{}" data-current="{}">'
+            '<div class="student-search position-relative" data-url="{}" data-current="{}" data-available="{}">'
             '<input type="hidden" name="{}" value="{}">'
             '<input type="text" id="{}" class="form-control form-control-sm" autocomplete="off" '
             'placeholder="Type student ID or name..." value="{}">'
             '<div class="student-results list-group shadow position-absolute w-100"></div></div>',
-            reverse("student_search"), pk, name, pk, field_id, label,
+            reverse("student_search"), pk, "1" if self.only_available else "", name, pk, field_id, label,
         )
 
 
@@ -211,7 +263,7 @@ class AllocationForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = RoomAllocation
         fields = ["student", "room"]
-        widgets = {"student": StudentSearchWidget}
+        widgets = {"student": StudentSearchWidget(only_available=True)}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -248,7 +300,10 @@ class FeeForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = Fee
         fields = ["student", "amount", "status", "payment_date"]
-        widgets = {"payment_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+        widgets = {
+            "student": StudentSearchWidget(only_available=False),
+            "payment_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
         help_texts = {"payment_date": "Leave blank for Pending. For Paid, blank = today."}
 
     def clean_amount(self):
@@ -291,6 +346,7 @@ REPORT_CHOICES = [
     ("fees", "Fee Report"),
     ("complaints", "Complaint Report"),
     ("allocations", "Room Allocation Report"),
+    ("pending_fees", "Pending Fee List"),
 ]
 
 

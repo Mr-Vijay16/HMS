@@ -22,10 +22,17 @@ def normalize_student_id(value):
     return v
 
 
+UG_COURSES = ["B.Tech CSE", "B.Tech ECE", "B.Tech EEE", "B.Tech MECH", "B.Tech CIVIL", "B.Sc", "B.Com", "BBA"]
+PG_COURSES = ["MCA", "MBA"]
+MAX_YEAR = {"UG": 4, "PG": 2}
+
+
 # --------------------------------------------------------------------------
 # Student
 # --------------------------------------------------------------------------
 class Student(models.Model):
+    LEVEL_CHOICES = [("UG", "UG"), ("PG", "PG")]
+
     student_id = models.CharField(
         max_length=20,
         unique=True,
@@ -37,8 +44,10 @@ class Student(models.Model):
         max_length=15,
         validators=[RegexValidator(r"^\+?\d{10,13}$", "Enter a valid phone number (10-13 digits).")],
     )
-    course = models.CharField(max_length=100)
+    program_level = models.CharField(max_length=2, choices=LEVEL_CHOICES, default="UG")
+    course = models.CharField(max_length=100)  # the "branch"
     year = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(6)])
+    enrollment_date = models.DateField(null=True, blank=True)
 
     class Meta:
         ordering = ["student_id"]
@@ -48,6 +57,10 @@ class Student(models.Model):
 
     def save(self, *args, **kwargs):
         self.student_id = normalize_student_id(self.student_id)
+        if self.course in PG_COURSES:
+            self.program_level = "PG"
+        elif self.course in UG_COURSES:
+            self.program_level = "UG"
         super().save(*args, **kwargs)
 
     @property

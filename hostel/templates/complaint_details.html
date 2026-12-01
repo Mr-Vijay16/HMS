@@ -3,8 +3,7 @@
 {% block title %}Complaint #{{ c.pk }}{% endblock title %}
 {% block content %}
 <div class="page-head"><h1>Complaint #{{ c.pk }} {% status_badge c.status %}</h1>
-  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'complaint_list' %}">Back</a>
-  {% if user.is_staff %}<a class="btn btn-sm btn-grad" href="{% url 'update_complaint' c.pk %}"><i class="bi bi-pencil me-1"></i>Update status</a>
+  <div class="d-flex gap-2">{% if user.is_staff %}<a class="btn btn-sm btn-grad" href="{% url 'update_complaint' c.pk %}"><i class="bi bi-pencil me-1"></i>Update status</a>
   {% elif c.status == 'Pending' %}<a class="btn btn-sm btn-outline-danger" href="{% url 'withdraw_complaint' c.pk %}"><i class="bi bi-x-circle me-1"></i>Withdraw</a>{% endif %}</div></div>
 <div class="hms-card mx-auto" style="max-width:780px"><div class="card-body-p">
   <div class="info-row"><span class="k">Title</span><strong>{{ c.title }}</strong></div>

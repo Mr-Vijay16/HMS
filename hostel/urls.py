@@ -5,6 +5,7 @@ from . import views as v
 urlpatterns = [
     path("", v.homepage, name="homepage"),
     path("login/", v.login_view, name="login"),
+    path("admin-login/", v.login_view, {"role": "admin"}, name="admin_login"),
     path("signup/", v.signup_view, name="signup"),
     path("logout/", v.logout_view, name="logout"),
     path("dashboard/", v.dashboard, name="dashboard"),
@@ -35,6 +36,7 @@ urlpatterns = [
 
     path("fees/", v.fee_list, name="fee_list"),
     path("fees/add/", v.add_fee, name="add_fee"),
+    path("fees/<int:pk>/paid/", v.mark_fee_paid, name="mark_fee_paid"),
     path("fees/<int:pk>/edit/", v.update_fee, name="update_fee"),
     path("fees/<int:pk>/delete/", v.delete_fee, name="delete_fee"),
 

@@ -25,3 +25,11 @@
     });
   }
 })();
+
+// "Back" buttons: go to the previous page if it is on this site, otherwise follow the link (dashboard/home)
+document.addEventListener('click', function (e) {
+  var a = e.target.closest ? e.target.closest('.js-back') : null;
+  if (!a) { return; }
+  var sameSite = document.referrer && document.referrer.indexOf(window.location.origin) === 0;
+  if (sameSite && window.history.length > 1) { e.preventDefault(); window.history.back(); }
+});

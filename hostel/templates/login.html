@@ -1,9 +1,15 @@
 {% extends "master.html" %}
-{% block title %}Login{% endblock title %}
+{% block title %}{% if role_mode == 'admin' %}Admin Login{% else %}Student Login{% endif %}{% endblock title %}
+{% block body_class %}auth-page{% endblock body_class %}
 {% block content %}
 <div class="auth-wrap">
-  <div class="hms-card auth-card">
-    <div class="card-head justify-content-center"><span><i class="bi bi-box-arrow-in-right me-2 text-primary"></i>Login</span></div>
+  <div class="hms-card auth-card auth-pop">
+    <ul class="nav nav-pills nav-fill p-2 gap-1">
+      <li class="nav-item"><a class="nav-link py-1 {% if role_mode != 'admin' %}active{% endif %}" href="{% url 'login' %}"><i class="bi bi-person me-1"></i>Student</a></li>
+      <li class="nav-item"><a class="nav-link py-1 {% if role_mode == 'admin' %}active{% endif %}" href="{% url 'admin_login' %}"><i class="bi bi-shield-lock me-1"></i>Admin</a></li>
+    </ul>
+    <div class="card-head justify-content-center border-top"><span>
+      {% if role_mode == 'admin' %}<i class="bi bi-shield-lock me-2 text-primary"></i>Admin Login{% else %}<i class="bi bi-box-arrow-in-right me-2 text-primary"></i>Student Login{% endif %}</span></div>
     <form method="post" class="card-body-p" novalidate>
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.GET.next }}">
@@ -17,7 +23,7 @@
         {% for e in form.password.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
       </div>
       <button class="btn btn-sm btn-grad w-100" type="submit">Login</button>
-      <div class="text-center mt-3 small">New student? <a href="{% url 'signup' %}">Create Account</a></div>
+      {% if role_mode != 'admin' %}<div class="text-center mt-3 small">New student? <a href="{% url 'signup' %}">Create Account</a></div>{% endif %}
       <div class="text-center mt-1 small text-secondary">Forgot your password? Ask the hostel admin to reset it.</div>
     </form>
   </div>

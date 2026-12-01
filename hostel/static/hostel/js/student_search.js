@@ -5,6 +5,7 @@
     var list = box.querySelector('.student-results');
     var url = box.getAttribute('data-url');
     var current = box.getAttribute('data-current') || '';
+    var onlyAvail = box.getAttribute('data-available') === '1';
     var timer = null, items = [];
 
     function clear() { list.innerHTML = ''; items = []; }
@@ -22,7 +23,7 @@
       if (!results.length) {
         var none = document.createElement('div');
         none.className = 'list-group-item small text-secondary';
-        none.textContent = 'No matching students available';
+        none.textContent = 'No matching students found';
         list.appendChild(none);
         return;
       }
@@ -38,7 +39,7 @@
 
     function search() {
       var q = input.value.trim();
-      var u = url + '?available=1&current=' + encodeURIComponent(current) + '&q=' + encodeURIComponent(q);
+      var u = url + '?' + (onlyAvail ? 'available=1&' : '') + 'current=' + encodeURIComponent(current) + '&q=' + encodeURIComponent(q);
       fetch(u, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
         .then(function (r) { return r.json(); })
         .then(function (d) { show(d.results); })

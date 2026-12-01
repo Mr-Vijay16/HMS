@@ -11,7 +11,9 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -40,7 +42,7 @@ def admin_required(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_authenticated:
-            return redirect_to_login(request.get_full_path())
+            return redirect_to_login(request.get_full_path(), reverse("admin_login"))
         if not request.user.is_staff:
             raise PermissionDenied
         return view(request, *args, **kwargs)
@@ -123,7 +125,8 @@ def homepage(request):
     return render(request, "homepage.html")
 
 
-def login_view(request):
+def login_view(request, role="student"):
+    """One view, two pages: /login/ (students) and /admin-login/ (admins)."""
     if request.user.is_authenticated:
         return redirect("dashboard")
     form = LoginForm(request.POST or None)
@@ -133,9 +136,13 @@ def login_view(request):
         )
         if user is None:
             messages.error(request, "Invalid username or password.")
+        elif role == "admin":
+            if user.is_staff:
+                login(request, user)
+                return _after_login(request, "admin_dashboard")
+            messages.error(request, "This is not an administrator account. Please use Student Login.")
         elif user.is_staff:
-            login(request, user)
-            return _after_login(request, "admin_dashboard")
+            messages.error(request, "Administrators must sign in from the Admin Login page.")
         else:
             acct = getattr(user, "student_account", None)
             if acct is None:
@@ -147,7 +154,7 @@ def login_view(request):
             else:
                 login(request, user)
                 return _after_login(request, "student_dashboard")
-    return render(request, "login.html", {"form": form})
+    return render(request, "login.html", {"form": form, "role_mode": role})
 
 
 def _after_login(request, default):
@@ -218,6 +225,8 @@ def student_dashboard(request):
         "my_complaints": s.complaints.count(),
         "pending_complaints": s.complaints.filter(status=Complaint.PENDING).count(),
         "allocation": s.current_allocation,
+        "fee_due": s.fees.filter(status=Fee.PENDING).aggregate(t=Sum("amount"))["t"] or 0,
+        "fee_due_count": s.fees.filter(status=Fee.PENDING).count(),
     }
     return render(request, "student_dashboard.html", ctx)
 
@@ -499,6 +508,11 @@ def fee_list(request):
     q = request.GET.get("q", "").strip() if request.user.is_staff else ""
     if q:
         qs = qs.filter(Q(student__student_name__icontains=q) | Q(student__student_id__icontains=q))
+    d_from, d_to = parse_date(request.GET.get("from", "")), parse_date(request.GET.get("to", ""))
+    if d_from:
+        qs = qs.filter(payment_date__gte=d_from)
+    if d_to:
+        qs = qs.filter(payment_date__lte=d_to)
     base = Fee.objects.all() if request.user.is_staff else Fee.objects.filter(student=request.student)
     stats = base.aggregate(collected=Sum("amount", filter=Q(status=Fee.PAID)),
                            paid=Count("id", filter=Q(status=Fee.PAID)),
@@ -506,7 +520,7 @@ def fee_list(request):
     page, querystring = paginate(request, qs)
     return render(request, "fee_list.html", {
         "page": page, "qs": querystring, "status": status, "q": q, "stats": stats,
-        "statuses": Fee.STATUS_CHOICES,
+        "statuses": Fee.STATUS_CHOICES, "d_from": d_from, "d_to": d_to,
     })
 
 
@@ -529,6 +543,18 @@ def update_fee(request, pk):
         messages.success(request, "Fee record updated.")
         return redirect("fee_list")
     return render_form(request, form, "update_fee.html", "Update Fee", "fee_list")
+
+
+@admin_required
+@require_POST
+def mark_fee_paid(request, pk):
+    fee = get_object_or_404(Fee, pk=pk)
+    if fee.status != Fee.PAID:
+        fee.status = Fee.PAID
+        fee.payment_date = timezone.localdate()
+        fee.save()
+        messages.success(request, f"Fee of {fee.amount} for {fee.student.student_id} marked as paid.")
+    return safe_next(request, "fee_list")
 
 
 @admin_required
@@ -698,6 +724,8 @@ REPORT_META = {
                    [1, 1, 1.5, 2, 4, 1.3, 1.2]),
     "allocations": ("Room Allocation Report", ["Student ID", "Student Name", "Room Number", "Allocation Date"],
                     [1, 2, 1, 1]),
+    "pending_fees": ("Pending Fee List", ["Student ID", "Student Name", "Phone Number", "Course", "Amount Due"],
+                     [1, 2, 1.5, 1.5, 1]),
 }
 
 
@@ -726,6 +754,10 @@ def build_report(rtype, d_from=None, d_to=None):
             qs = qs.filter(complaint_date__lte=d_to)
         rows = [[c.pk, c.student.student_id, c.student.student_name, c.title, c.description,
                  _d(c.complaint_date), c.status] for c in qs]
+    elif rtype == "pending_fees":
+        qs = Fee.objects.filter(status=Fee.PENDING).select_related("student").order_by("student__student_id", "id")
+        rows = [[f.student.student_id, f.student.student_name, f.student.phone_number,
+                 f.student.course, f"{f.amount:.2f}"] for f in qs]
     elif rtype == "allocations":
         qs = RoomAllocation.objects.select_related("student", "room")
         if d_from:
@@ -832,7 +864,11 @@ def reports(request):
         if form.is_valid():
             d = form.cleaned_data
             title, headers, weights, rows = build_report(d["report_type"], d["from_date"], d["to_date"])
-            period = _period_text(d["from_date"], d["to_date"])
+            if d["report_type"] == "pending_fees":
+                total = Fee.objects.filter(status=Fee.PENDING).aggregate(t=Sum("amount"))["t"] or 0
+                period = f"All pending fees | Total due: Rs. {total:.2f}"
+            else:
+                period = _period_text(d["from_date"], d["to_date"])
             action = request.GET["action"]
             if action != "generate" and rows:
                 if action == "excel":

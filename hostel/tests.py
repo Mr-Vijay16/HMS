@@ -43,8 +43,26 @@ class Base(TestCase):
 
 class AuthTests(Base):
     def test_admin_login_redirects_to_admin_dashboard(self):
-        r = self.client.post(reverse("login"), {"username": "admin", "password": PW})
+        r = self.client.post(reverse("admin_login"), {"username": "admin", "password": PW})
         self.assertRedirects(r, reverse("admin_dashboard"))
+
+    def test_login_pages_are_role_specific(self):
+        r = self.client.post(reverse("login"), {"username": "admin", "password": PW})
+        self.assertContains(r, "Admin Login page")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        r = self.client.post(reverse("admin_login"), {"username": "st001", "password": PW})
+        self.assertContains(r, "not an administrator")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_admin_pages_redirect_to_admin_login(self):
+        r = self.client.get(reverse("student_list"))
+        self.assertIn("/admin-login/", r["Location"])
+
+    def test_back_button_and_landing_page(self):
+        self.assertContains(self.client.get(reverse("homepage")), "Admin Login")
+        self.assertContains(self.client.get(reverse("login")), "js-back")
+        self.as_admin()
+        self.assertContains(self.client.get(reverse("student_list")), "js-back")
 
     def test_student_login_redirects_to_student_dashboard(self):
         r = self.client.post(reverse("login"), {"username": "st001", "password": PW})
@@ -131,12 +149,15 @@ class StudentCrudTests(Base):
         self.as_admin()
         r = self.client.post(reverse("add_student"), {
             "student_id": "st7", "student_name": "New Kid", "email": "n@x.com",
-            "phone_number": "9999988888", "course": "MBA", "year": 1})
+            "phone_number": "9999988888", "program_level": "PG", "course": "MBA", "year": 1,
+            "enrollment_date": "2026-06-01"})
         self.assertRedirects(r, reverse("student_list"))
         s = Student.objects.get(student_id="ST007")
+        self.assertEqual(s.program_level, "PG")
         self.client.post(reverse("update_student", args=[s.pk]), {
             "student_id": "ST007", "student_name": "Renamed", "email": "n@x.com",
-            "phone_number": "9999988888", "course": "MBA", "year": 2})
+            "phone_number": "9999988888", "program_level": "PG", "course": "MBA", "year": 2,
+            "enrollment_date": "2026-06-01"})
         s.refresh_from_db()
         self.assertEqual(s.student_name, "Renamed")
         self.client.post(reverse("delete_student", args=[s.pk]))
@@ -146,9 +167,25 @@ class StudentCrudTests(Base):
         self.as_admin()
         r = self.client.post(reverse("add_student"), {
             "student_id": "ST1", "student_name": "Dup", "email": "d@x.com",
-            "phone_number": "9999988888", "course": "MBA", "year": 1})
+            "phone_number": "9999988888", "program_level": "PG", "course": "MBA", "year": 1,
+            "enrollment_date": "2026-06-01"})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Student.objects.filter(student_id="ST001").count(), 1)
+
+    def test_level_branch_and_year_rules(self):
+        self.as_admin()
+        base = {"student_id": "ST050", "student_name": "X Y", "email": "x@x.com", "phone_number": "9999988888",
+                "enrollment_date": "2026-06-01"}
+        # UG branch under PG level
+        r = self.client.post(reverse("add_student"), dict(base, program_level="PG", course="B.Com", year=1))
+        self.assertEqual(r.status_code, 200)
+        # PG has only 2 years
+        r = self.client.post(reverse("add_student"), dict(base, program_level="PG", course="MCA", year=3))
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Student.objects.filter(student_id="ST050").exists())
+        r = self.client.post(reverse("add_student"), dict(base, program_level="UG", course="B.Tech CSE", year=4))
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(Student.objects.get(student_id="ST050").program_level, "UG")
 
     def test_search_filter_pagination(self):
         for i in range(10, 30):
@@ -215,6 +252,20 @@ class RoomAndAllocationTests(Base):
         self.room.refresh_from_db(); room2.refresh_from_db()
         self.assertEqual((self.room.available_beds, room2.available_beds), (2, 2))
 
+    def test_student_search_endpoint(self):
+        RoomAllocation.objects.create(student=self.s1, room=self.room)
+        self.as_admin()
+        url = reverse("student_search")
+        r = self.client.get(url, {"q": "priya", "available": 1})
+        self.assertEqual([x["id"] for x in r.json()["results"]], [self.s2.pk])
+        r = self.client.get(url, {"q": "ST001", "available": 1})  # already allocated -> hidden
+        self.assertEqual(r.json()["results"], [])
+        r = self.client.get(url, {"q": "ST001"})
+        self.assertEqual(len(r.json()["results"]), 1)
+        self.client.logout()
+        self.as_student()
+        self.assertEqual(self.client.get(url, {"q": "a"}).status_code, 403)
+
     def test_deleting_student_releases_bed(self):
         RoomAllocation.objects.create(student=self.s1, room=self.room)
         self.as_admin()
@@ -241,6 +292,21 @@ class RoomAndAllocationTests(Base):
 
 
 class FeeTests(Base):
+    def test_fee_search_date_filter_and_mark_paid(self):
+        f1 = Fee.objects.create(student=self.s1, amount=Decimal("100"), status="Pending")
+        Fee.objects.create(student=self.s2, amount=Decimal("200"), status="Paid", payment_date=date(2026, 1, 10))
+        self.as_admin()
+        r = self.client.get(reverse("fee_list"), {"q": "priya"})
+        self.assertEqual(len(r.context["page"]), 1)
+        r = self.client.get(reverse("fee_list"), {"from": "2026-01-01", "to": "2026-01-31"})
+        self.assertEqual(len(r.context["page"]), 1)
+        self.client.post(reverse("mark_fee_paid", args=[f1.pk]))
+        f1.refresh_from_db()
+        self.assertEqual((f1.status, f1.payment_date), ("Paid", timezone.localdate()))
+        self.client.logout()
+        self.as_student()
+        self.assertEqual(self.client.post(reverse("mark_fee_paid", args=[f1.pk])).status_code, 403)
+
     def test_paid_defaults_date_and_pending_clears_it(self):
         self.as_admin()
         self.client.post(reverse("add_fee"), {"student": self.s1.pk, "amount": "1500", "status": "Paid", "payment_date": ""})
@@ -354,6 +420,17 @@ class ReportTests(Base):
             self.assertEqual(r.status_code, 200)
             self.assertTrue(r.context["generated"])
             self.assertEqual(len(r.context["rows"]), 2 if t == "students" else 1, t)
+
+    def test_pending_fee_report(self):
+        Fee.objects.create(student=self.s2, amount=Decimal("250.50"), status="Pending")
+        r = self.client.get(reverse("reports"), {"report_type": "pending_fees", "action": "generate"})
+        self.assertEqual(len(r.context["rows"]), 1)
+        self.assertContains(r, "Total due: Rs. 250.50")
+        self.assertEqual(r.context["rows"][0][0], "ST002")
+        r = self.client.get(reverse("reports"), {"report_type": "pending_fees", "action": "pdf"})
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        r = self.client.get(reverse("reports"), {"report_type": "pending_fees", "action": "excel"})
+        self.assertTrue(r.content.startswith(b"PK"))
 
     def test_excel_and_pdf_downloads(self):
         r = self.client.get(reverse("reports"), {"report_type": "fees", "action": "excel"})

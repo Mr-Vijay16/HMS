@@ -3,15 +3,16 @@
 {% block title %}Student Details{% endblock title %}
 {% block content %}
 <div class="page-head"><h1>{{ s.student_name }} <small class="text-secondary fs-6">{{ s.student_id }}</small></h1>
-  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'student_list' %}">Back</a>
-  <a class="btn btn-sm btn-grad" href="{% url 'update_student' s.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a></div></div>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-grad" href="{% url 'update_student' s.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a></div></div>
 <div class="row g-3">
   <div class="col-lg-6"><div class="hms-card h-100"><div class="card-head">Profile</div><div class="card-body-p">
     <div class="info-row"><span class="k">Student ID</span>{{ s.student_id }}</div>
     <div class="info-row"><span class="k">Name</span>{{ s.student_name }}</div>
     <div class="info-row"><span class="k">Email</span>{{ s.email }}</div>
     <div class="info-row"><span class="k">Phone</span>{{ s.phone_number }}</div>
-    <div class="info-row"><span class="k">Course / Year</span>{{ s.course }} / Year {{ s.year }}</div>
+    <div class="info-row"><span class="k">Program</span>{{ s.program_level }} - {{ s.course }}</div>
+    <div class="info-row"><span class="k">Year</span>Year {{ s.year }}</div>
+    <div class="info-row"><span class="k">Enrolled on</span>{% if s.enrollment_date %}{{ s.enrollment_date|date:"d M Y" }}{% else %}<span class="text-secondary">Not set</span>{% endif %}</div>
     <div class="info-row"><span class="k">Login account</span>{% if account %}{{ account.user.username }} {% status_badge account.approval_status %}{% else %}<span class="text-secondary">Not registered</span>{% endif %}</div>
   </div></div></div>
   <div class="col-lg-6"><div class="hms-card h-100"><div class="card-head">Room</div><div class="card-body-p">
