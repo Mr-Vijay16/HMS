@@ -1,0 +1,16 @@
+{% extends "master.html" %}
+{% block title %}Confirm{% endblock title %}
+{% block content %}
+<div class="hms-card mx-auto" style="max-width:520px">
+  <div class="card-head text-danger"><span><i class="bi bi-exclamation-triangle me-2"></i>Please confirm</span></div>
+  <form method="post" class="card-body-p">
+    {% csrf_token %}
+    <p class="mb-1">{{ action_label }} <strong>{{ label }}</strong>?</p>
+    <p class="text-secondary small">{{ warning }}</p>
+    <div class="d-flex gap-2">
+      <button class="btn btn-sm btn-danger" type="submit"><i class="bi bi-trash me-1"></i>Yes, {{ action_label|lower }}</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url back_url %}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock content %}

@@ -1,0 +1,23 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}Registrations{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-person-check me-2 text-primary"></i>Registration Requests</h1>
+  <div class="btn-group btn-group-sm">
+    <a class="btn btn-outline-primary {% if status == 'Pending' %}active{% endif %}" href="?status=Pending">Pending</a>
+    <a class="btn btn-outline-primary {% if status == 'Approved' %}active{% endif %}" href="?status=Approved">Approved</a>
+    <a class="btn btn-outline-primary {% if status == 'Rejected' %}active{% endif %}" href="?status=Rejected">Rejected</a>
+  </div></div>
+<div class="hms-card"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead><tr><th>#</th><th>Student</th><th>Username</th><th>Email</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+  <tbody>
+  {% for a in page %}
+    <tr><td>{{ page.start_index|add:forloop.counter0 }}</td><td>{{ a.student.student_id }} &middot; {{ a.student.student_name }}</td><td>{{ a.user.username }}</td><td>{{ a.user.email }}</td><td>{% status_badge a.approval_status %}</td>
+      <td class="text-end text-nowrap">
+        {% if a.approval_status != 'Approved' %}<form method="post" action="{% url 'registration_action' a.pk 'approve' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-success btn-icon" title="Approve"><i class="bi bi-check-lg"></i> Approve</button></form>{% endif %}
+        {% if a.approval_status != 'Rejected' %}<form method="post" action="{% url 'registration_action' a.pk 'reject' %}" class="d-inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-danger btn-icon" title="Reject"><i class="bi bi-x-lg"></i> Reject</button></form>{% endif %}
+      </td></tr>
+  {% empty %}<tr><td colspan="6"><div class="empty-state"><i class="bi bi-inbox"></i>No {{ status|lower }} registrations.</div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% include "_pagination.html" %}
+{% endblock content %}

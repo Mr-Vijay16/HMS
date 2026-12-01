@@ -1,0 +1,33 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}Complaints{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-chat-left-text me-2 text-primary"></i>{% if user.is_staff %}All Complaints{% else %}My Complaints{% endif %}</h1>
+  {% if not user.is_staff %}<a class="btn btn-sm btn-grad" href="{% url 'add_complaint' %}"><i class="bi bi-plus-lg me-1"></i>Raise Complaint</a>{% endif %}</div>
+<div class="hms-card">
+  <form method="get" class="card-body-p border-bottom row g-2">
+    {% if user.is_staff %}<div class="col-md-4"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search title, student name or ID"></div>{% endif %}
+    <div class="col-md-3"><select class="form-select form-select-sm" name="status"><option value="">All statuses</option>
+      {% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-sm btn-grad" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'complaint_list' %}">Reset</a></div>
+  </form>
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>ID</th>{% if user.is_staff %}<th>Student ID</th><th>Student Name</th>{% endif %}<th>Title</th><th>Status</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for c in page %}
+      <tr><td>#{{ c.pk }}</td>{% if user.is_staff %}<td>{{ c.student.student_id }}</td><td>{{ c.student.student_name }}</td>{% endif %}
+        <td>{{ c.title|truncatechars:40 }}</td><td>{% status_badge c.status %}</td><td>{{ c.complaint_date|date:"d M Y" }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-primary btn-icon" title="View" href="{% url 'complaint_details' c.pk %}"><i class="bi bi-eye"></i></a>
+          {% if user.is_staff %}
+            <a class="btn btn-sm btn-outline-secondary btn-icon" title="Update status" href="{% url 'update_complaint' c.pk %}"><i class="bi bi-pencil"></i></a>
+            <a class="btn btn-sm btn-outline-danger btn-icon" title="Delete" href="{% url 'delete_complaint' c.pk %}"><i class="bi bi-trash"></i></a>
+          {% elif c.status == 'Pending' %}
+            <a class="btn btn-sm btn-outline-danger btn-icon" title="Withdraw" href="{% url 'withdraw_complaint' c.pk %}"><i class="bi bi-x-circle"></i></a>
+          {% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-chat-left"></i>No complaints found.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% include "_pagination.html" %}
+{% endblock content %}

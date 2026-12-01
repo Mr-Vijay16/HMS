@@ -1,0 +1,16 @@
+{% extends "master.html" %}
+{% block title %}Create Account{% endblock title %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="hms-card auth-card" style="max-width:620px">
+    <div class="card-head justify-content-center"><span><i class="bi bi-person-plus me-2 text-primary"></i>Student Registration</span></div>
+    <form method="post" class="card-body-p" novalidate>
+      {% csrf_token %}
+      {% include "_form_fields.html" %}
+      <div class="alert alert-info py-2 small mt-3 mb-3"><i class="bi bi-info-circle me-1"></i>Your account must be approved by the hostel admin before you can log in.</div>
+      <button class="btn btn-sm btn-grad w-100" type="submit">Create Account</button>
+      <div class="text-center mt-3 small">Already registered? <a href="{% url 'login' %}">Login</a></div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

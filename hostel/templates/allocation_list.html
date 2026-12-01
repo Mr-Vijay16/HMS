@@ -1,0 +1,30 @@
+{% extends "master.html" %}
+{% block title %}Allocations{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-key me-2 text-primary"></i>Room Allocations</h1>
+  <a class="btn btn-sm btn-grad" href="{% url 'allocate_room' %}"><i class="bi bi-plus-lg me-1"></i>Allocate Room</a></div>
+<form method="get" class="hms-card card-body-p mb-3 d-flex gap-2">
+  <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search room number, student name or ID">
+  <button class="btn btn-sm btn-grad" type="submit"><i class="bi bi-search"></i></button>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'allocation_list' %}">Reset</a>
+</form>
+{% for room in page %}
+<div class="hms-card mb-3">
+  <div class="card-head"><span><i class="bi bi-door-open me-2 text-primary"></i>Room {{ room.room_number }}
+    <span class="badge bg-secondary ms-1">{{ room.room_type }}</span></span>
+    <span class="small text-secondary">{{ room.allocations.all|length }} student(s) &middot; {{ room.occupied_beds }}/{{ room.total_beds }} beds used</span></div>
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Student ID</th><th>Name</th><th>Allocated On</th><th class="text-end">Actions</th></tr></thead><tbody>
+    {% for a in room.allocations.all %}
+      <tr><td>{{ a.student.student_id }}</td><td>{{ a.student.student_name }}</td><td>{{ a.allocation_date|date:"d M Y" }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-primary btn-icon" title="View" href="{% url 'allocation_details' a.pk %}"><i class="bi bi-eye"></i></a>
+          <a class="btn btn-sm btn-outline-secondary btn-icon" title="Change" href="{% url 'update_allocation' a.pk %}"><i class="bi bi-pencil"></i></a>
+          <a class="btn btn-sm btn-outline-danger btn-icon" title="Remove" href="{% url 'delete_allocation' a.pk %}"><i class="bi bi-trash"></i></a></td></tr>
+    {% endfor %}</tbody></table></div>
+</div>
+{% empty %}
+<div class="hms-card"><div class="empty-state"><i class="bi bi-key"></i>No allocations found.</div></div>
+{% endfor %}
+{% include "_pagination.html" %}
+{% endblock content %}

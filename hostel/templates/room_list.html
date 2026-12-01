@@ -1,0 +1,32 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}Rooms{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-door-open me-2 text-primary"></i>Rooms</h1>
+  {% if user.is_staff %}<a class="btn btn-sm btn-grad" href="{% url 'add_room' %}"><i class="bi bi-plus-lg me-1"></i>Add Room</a>{% endif %}</div>
+<div class="hms-card">
+  <form method="get" class="card-body-p border-bottom row g-2">
+    <div class="col-md-4"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search room number"></div>
+    <div class="col-md-3"><select class="form-select form-select-sm" name="room_type"><option value="">All types</option>
+      {% for v, l in types %}<option value="{{ v }}" {% if v == room_type %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><select class="form-select form-select-sm" name="floor"><option value="">All floors</option>
+      {% for f in floors %}<option value="{{ f }}" {% if f|stringformat:"s" == floor %}selected{% endif %}>Floor {{ f }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-sm btn-grad" type="submit"><i class="bi bi-search me-1"></i>Filter</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'room_list' %}">Reset</a></div>
+  </form>
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>Room</th><th>Type</th><th>Floor</th><th>Total</th><th>Occupied</th><th>Available</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for r in page %}
+      <tr><td><strong>{{ r.room_number }}</strong></td><td>{% status_badge r.room_type %}</td><td>{{ r.floor_number }}</td><td>{{ r.total_beds }}</td><td>{{ r.occupied_beds }}</td>
+        <td>{% if r.is_full %}<span class="badge bg-danger">Full</span>{% else %}<span class="badge bg-success">{{ r.available_beds }} free</span>{% endif %}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-primary btn-icon" title="View" href="{% url 'room_details' r.pk %}"><i class="bi bi-eye"></i></a>
+          {% if user.is_staff %}
+          <a class="btn btn-sm btn-outline-secondary btn-icon" title="Edit" href="{% url 'update_room' r.pk %}"><i class="bi bi-pencil"></i></a>
+          <a class="btn btn-sm btn-outline-danger btn-icon" title="Delete" href="{% url 'delete_room' r.pk %}"><i class="bi bi-trash"></i></a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-door-closed"></i>No rooms found.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% include "_pagination.html" %}
+{% endblock content %}

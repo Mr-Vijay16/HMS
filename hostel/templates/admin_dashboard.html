@@ -1,0 +1,60 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}Admin Dashboard{% endblock title %}
+{% block content %}
+<div class="page-head">
+  <h1><i class="bi bi-speedometer2 me-2 text-primary"></i>Admin Dashboard</h1>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-sm btn-grad" href="{% url 'add_student' %}"><i class="bi bi-person-plus me-1"></i>Student</a>
+    <a class="btn btn-sm btn-grad" href="{% url 'add_room' %}"><i class="bi bi-door-open me-1"></i>Room</a>
+    <a class="btn btn-sm btn-grad" href="{% url 'allocate_room' %}"><i class="bi bi-key me-1"></i>Allocate</a>
+    <a class="btn btn-sm btn-grad" href="{% url 'add_fee' %}"><i class="bi bi-cash-coin me-1"></i>Fee</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-4 col-xl-2"><div class="stat-card"><div class="stat-icon"><i class="bi bi-people"></i></div><div><div class="stat-value">{{ total_students }}</div><div class="stat-label">Total Students</div></div></div></div>
+  <div class="col-6 col-lg-4 col-xl-2"><div class="stat-card"><div class="stat-icon cyan"><i class="bi bi-door-open"></i></div><div><div class="stat-value">{{ total_rooms }}</div><div class="stat-label">Total Rooms</div></div></div></div>
+  <div class="col-6 col-lg-4 col-xl-2"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-hospital"></i></div><div><div class="stat-value">{{ available_beds }}</div><div class="stat-label">Available Beds</div></div></div></div>
+  <div class="col-6 col-lg-4 col-xl-2"><div class="stat-card"><div class="stat-icon"><i class="bi bi-key"></i></div><div><div class="stat-value">{{ total_allocations }}</div><div class="stat-label">Allocations</div></div></div></div>
+  <div class="col-6 col-lg-4 col-xl-2"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-chat-left-text"></i></div><div><div class="stat-value">{{ total_complaints }}</div><div class="stat-label">Complaints</div></div></div></div>
+  <div class="col-6 col-lg-4 col-xl-2"><div class="stat-card"><div class="stat-icon red"><i class="bi bi-hourglass-split"></i></div><div><div class="stat-value">{{ pending_complaints }}</div><div class="stat-label">Pending Complaints</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-bar-chart me-2 text-primary"></i>Room Occupancy</span><a class="small" href="{% url 'room_list' %}">View rooms</a></div>
+      <div class="card-body-p">
+        <div class="d-flex justify-content-between small mb-1"><span>{{ occupied_beds }} occupied of {{ total_beds }} beds</span><strong>{{ occupied_beds|percent:total_beds }}%</strong></div>
+        <div class="progress"><div class="progress-bar" style="width:{{ occupied_beds|percent:total_beds }}%"></div></div>
+      </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-cash-stack me-2 text-primary"></i>Fee Overview</span><a class="small" href="{% url 'fee_list' %}">View fees</a></div>
+      <div class="card-body-p row text-center g-2">
+        <div class="col-4"><div class="stat-value">&#8377;{{ fees_collected|floatformat:2 }}</div><div class="stat-label">Collected</div></div>
+        <div class="col-4"><div class="stat-value text-success">{{ fees_paid }}</div><div class="stat-label">Paid records</div></div>
+        <div class="col-4"><div class="stat-value text-warning">{{ fees_pending }}</div><div class="stat-label">Pending records</div></div>
+      </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-person-check me-2 text-primary"></i>Recent Registrations</span><a class="small" href="{% url 'registration_list' %}">Manage</a></div>
+      <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead><tr><th>Student</th><th>Username</th><th>Status</th></tr></thead>
+        <tbody>{% for a in recent_registrations %}<tr><td>{{ a.student.student_id }} &middot; {{ a.student.student_name }}</td><td>{{ a.user.username }}</td><td>{% status_badge a.approval_status %}</td></tr>
+        {% empty %}<tr><td colspan="3"><div class="empty-state"><i class="bi bi-inbox"></i>No registrations yet.</div></td></tr>{% endfor %}</tbody>
+      </table></div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-chat-left-text me-2 text-primary"></i>Recent Complaints</span><a class="small" href="{% url 'complaint_list' %}">View all</a></div>
+      <div class="table-responsive"><table class="table table-hover mb-0">
+        <thead><tr><th>Student</th><th>Title</th><th>Status</th></tr></thead>
+        <tbody>{% for c in recent_complaints %}<tr><td>{{ c.student.student_id }}</td><td><a href="{% url 'complaint_details' c.pk %}">{{ c.title|truncatechars:30 }}</a></td><td>{% status_badge c.status %}</td></tr>
+        {% empty %}<tr><td colspan="3"><div class="empty-state"><i class="bi bi-inbox"></i>No complaints yet.</div></td></tr>{% endfor %}</tbody>
+      </table></div></div>
+  </div>
+</div>
+{% endblock content %}

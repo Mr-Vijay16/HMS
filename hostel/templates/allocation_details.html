@@ -1,0 +1,14 @@
+{% extends "master.html" %}
+{% block title %}Allocation Details{% endblock title %}
+{% block content %}
+<div class="page-head"><h1>Allocation Details</h1>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'allocation_list' %}">Back</a>
+  <a class="btn btn-sm btn-grad" href="{% url 'update_allocation' a.pk %}"><i class="bi bi-pencil me-1"></i>Change</a>
+  <a class="btn btn-sm btn-outline-danger" href="{% url 'delete_allocation' a.pk %}"><i class="bi bi-trash me-1"></i>Remove</a></div></div>
+<div class="hms-card mx-auto" style="max-width:640px"><div class="card-body-p">
+  <div class="info-row"><span class="k">Student</span><a href="{% url 'student_details' a.student.pk %}">{{ a.student.student_id }} - {{ a.student.student_name }}</a></div>
+  <div class="info-row"><span class="k">Room</span><a href="{% url 'room_details' a.room.pk %}">{{ a.room.room_number }}</a> ({{ a.room.room_type }}, Floor {{ a.room.floor_number }})</div>
+  <div class="info-row"><span class="k">Allocation date</span>{{ a.allocation_date|date:"d M Y" }}</div>
+  <div class="info-row"><span class="k">Room beds</span>{{ a.room.occupied_beds }} used / {{ a.room.total_beds }} total</div>
+</div></div>
+{% endblock content %}

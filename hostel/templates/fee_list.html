@@ -1,0 +1,36 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}{% if user.is_staff %}Fees{% else %}My Fees{% endif %}{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-cash-coin me-2 text-primary"></i>{% if user.is_staff %}Fee Records{% else %}My Fees{% endif %}</h1>
+  {% if user.is_staff %}<a class="btn btn-sm btn-grad" href="{% url 'add_fee' %}"><i class="bi bi-plus-lg me-1"></i>Add Fee</a>{% endif %}</div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-cash-stack"></i></div><div><div class="stat-value">&#8377;{{ stats.collected|default:0|floatformat:2 }}</div><div class="stat-label">Total Paid</div></div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-icon"><i class="bi bi-check-circle"></i></div><div><div class="stat-value">{{ stats.paid }}</div><div class="stat-label">Paid Records</div></div></div></div>
+  <div class="col-md-4"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div><div><div class="stat-value">{{ stats.pending }}</div><div class="stat-label">Pending Records</div></div></div></div>
+</div>
+<div class="hms-card">
+  <form method="get" class="card-body-p border-bottom row g-2">
+    {% if user.is_staff %}<div class="col-md-4"><input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search student name or ID"></div>{% endif %}
+    <div class="col-md-3"><select class="form-select form-select-sm" name="status"><option value="">All statuses</option>
+      {% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="col-md-3 d-flex gap-2"><button class="btn btn-sm btn-grad" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'fee_list' %}">Reset</a></div>
+  </form>
+  <div class="table-responsive"><table class="table table-hover mb-0">
+    <thead><tr><th>#</th>{% if user.is_staff %}<th>Student ID</th><th>Student Name</th>{% endif %}<th>Amount</th><th>Payment Date</th><th>Status</th>{% if user.is_staff %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for f in page %}
+      <tr><td>{{ page.start_index|add:forloop.counter0 }}</td>
+        {% if user.is_staff %}<td>{{ f.student.student_id }}</td><td>{{ f.student.student_name }}</td>{% endif %}
+        <td>&#8377;{{ f.amount }}</td>
+        <td>{% if f.payment_date %}{{ f.payment_date|date:"d M Y" }}{% else %}<span class="text-secondary">Not Paid Yet</span>{% endif %}</td>
+        <td>{% status_badge f.status %}</td>
+        {% if user.is_staff %}<td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-secondary btn-icon" title="Edit" href="{% url 'update_fee' f.pk %}"><i class="bi bi-pencil"></i></a>
+          <a class="btn btn-sm btn-outline-danger btn-icon" title="Delete" href="{% url 'delete_fee' f.pk %}"><i class="bi bi-trash"></i></a></td>{% endif %}</tr>
+    {% empty %}<tr><td colspan="7"><div class="empty-state"><i class="bi bi-cash"></i>No fee records found.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% include "_pagination.html" %}
+{% endblock content %}

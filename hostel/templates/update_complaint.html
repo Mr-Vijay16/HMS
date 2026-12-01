@@ -1,0 +1,17 @@
+{% extends "master.html" %}
+{% block title %}Update Complaint{% endblock title %}
+{% block content %}
+<div class="hms-card mx-auto" style="max-width:720px">
+  <div class="card-head"><span><i class="bi bi-pencil-square me-2 text-primary"></i>Update Complaint #{{ c.pk }}</span></div>
+  <div class="card-body-p">
+    <div class="info-row"><span class="k">Student</span>{{ c.student.student_id }} - {{ c.student.student_name }}</div>
+    <div class="info-row"><span class="k">Title</span>{{ c.title }}</div>
+    <div class="info-row"><span class="k">Description</span><span style="white-space:pre-line">{{ c.description }}</span></div>
+    <form method="post" class="mt-3" novalidate>{% csrf_token %}
+      {% include "_form_fields.html" %}
+      <div class="mt-3 d-flex gap-2"><button class="btn btn-sm btn-grad px-3" type="submit">Save status</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'complaint_list' %}">Cancel</a></div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

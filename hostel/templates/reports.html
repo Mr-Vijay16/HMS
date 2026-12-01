@@ -1,0 +1,32 @@
+{% extends "master.html" %}
+{% block title %}Reports{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-file-earmark-bar-graph me-2 text-primary"></i>Reports</h1></div>
+<div class="hms-card mb-3">
+  <form method="get" class="card-body-p row g-2 align-items-end" novalidate>
+    <div class="col-md-3"><label class="form-label">Report type</label>{{ form.report_type }}
+      {% for e in form.report_type.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-2"><label class="form-label">From date</label>{{ form.from_date }}
+      {% for e in form.from_date.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-2"><label class="form-label">To date</label>{{ form.to_date }}
+      {% for e in form.to_date.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    <div class="col-md-5 d-flex gap-2 flex-wrap">
+      <button class="btn btn-sm btn-grad" name="action" value="generate" type="submit"><i class="bi bi-gear me-1"></i>Generate</button>
+      <button class="btn btn-sm btn-success" name="action" value="excel" type="submit"><i class="bi bi-file-earmark-excel me-1"></i>Excel</button>
+      <button class="btn btn-sm btn-danger" name="action" value="pdf" type="submit"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</button>
+    </div>
+    <div class="col-12 form-text">Dates apply to fees (payment date), complaints (complaint date) and allocations (allocation date). Student and room reports ignore them. Pending fees have no payment date, so a date filter hides them.</div>
+  </form>
+</div>
+{% if generated %}
+<div class="hms-card">
+  <div class="card-head"><span>{{ title }}</span><span class="small text-secondary">{{ period }} &middot; {{ rows|length }} record(s)</span></div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+    {% empty %}<tr><td colspan="{{ headers|length }}"><div class="empty-state"><i class="bi bi-inbox"></i>No records found for this report.</div></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+{% endblock content %}

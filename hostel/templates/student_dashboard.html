@@ -1,0 +1,38 @@
+{% extends "master.html" %}
+{% block title %}My Dashboard{% endblock title %}
+{% block content %}
+<div class="page-head"><h1>Welcome, {{ student.student_name }} <small class="text-secondary fs-6">({{ student.student_id }})</small></h1></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon cyan"><i class="bi bi-door-open"></i></div><div><div class="stat-value">{{ total_rooms }}</div><div class="stat-label">Total Rooms</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon green"><i class="bi bi-hospital"></i></div><div><div class="stat-value">{{ available_beds }}</div><div class="stat-label">Available Beds</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon"><i class="bi bi-chat-left-text"></i></div><div><div class="stat-value">{{ my_complaints }}</div><div class="stat-label">My Complaints</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div><div><div class="stat-value">{{ pending_complaints }}</div><div class="stat-label">Pending Complaints</div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-key me-2 text-primary"></i>My Room Allocation</span></div>
+      <div class="card-body-p">
+        {% if allocation %}
+          <div class="info-row"><span class="k">Room Number</span><strong>{{ allocation.room.room_number }}</strong></div>
+          <div class="info-row"><span class="k">Room Type</span><span>{{ allocation.room.room_type }}</span></div>
+          <div class="info-row"><span class="k">Floor</span><span>{{ allocation.room.floor_number }}</span></div>
+          <div class="info-row"><span class="k">Allocated On</span><span>{{ allocation.allocation_date|date:"d M Y" }}</span></div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-door-closed"></i>No room has been allocated to you yet.<br>Please contact the hostel office.</div>
+        {% endif %}
+      </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-lightning-charge me-2 text-primary"></i>Quick Links</span></div>
+      <div class="card-body-p d-grid gap-2">
+        <a class="btn btn-sm btn-outline-primary text-start" href="{% url 'room_list' %}"><i class="bi bi-door-open me-2"></i>View Rooms</a>
+        <a class="btn btn-sm btn-outline-primary text-start" href="{% url 'add_complaint' %}"><i class="bi bi-plus-circle me-2"></i>Raise Complaint</a>
+        <a class="btn btn-sm btn-outline-primary text-start" href="{% url 'complaint_list' %}"><i class="bi bi-chat-left-text me-2"></i>My Complaints</a>
+        <a class="btn btn-sm btn-outline-primary text-start" href="{% url 'fee_list' %}"><i class="bi bi-cash-coin me-2"></i>My Fees</a>
+        <a class="btn btn-sm btn-outline-primary text-start" href="{% url 'profile' %}"><i class="bi bi-person me-2"></i>My Profile</a>
+      </div></div>
+  </div>
+</div>
+{% endblock content %}

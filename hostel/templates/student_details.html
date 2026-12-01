@@ -1,0 +1,31 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}Student Details{% endblock title %}
+{% block content %}
+<div class="page-head"><h1>{{ s.student_name }} <small class="text-secondary fs-6">{{ s.student_id }}</small></h1>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'student_list' %}">Back</a>
+  <a class="btn btn-sm btn-grad" href="{% url 'update_student' s.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="hms-card h-100"><div class="card-head">Profile</div><div class="card-body-p">
+    <div class="info-row"><span class="k">Student ID</span>{{ s.student_id }}</div>
+    <div class="info-row"><span class="k">Name</span>{{ s.student_name }}</div>
+    <div class="info-row"><span class="k">Email</span>{{ s.email }}</div>
+    <div class="info-row"><span class="k">Phone</span>{{ s.phone_number }}</div>
+    <div class="info-row"><span class="k">Course / Year</span>{{ s.course }} / Year {{ s.year }}</div>
+    <div class="info-row"><span class="k">Login account</span>{% if account %}{{ account.user.username }} {% status_badge account.approval_status %}{% else %}<span class="text-secondary">Not registered</span>{% endif %}</div>
+  </div></div></div>
+  <div class="col-lg-6"><div class="hms-card h-100"><div class="card-head">Room</div><div class="card-body-p">
+    {% if allocation %}
+      <div class="info-row"><span class="k">Room</span><a href="{% url 'room_details' allocation.room.pk %}">{{ allocation.room.room_number }}</a></div>
+      <div class="info-row"><span class="k">Type / Floor</span>{{ allocation.room.room_type }} / Floor {{ allocation.room.floor_number }}</div>
+      <div class="info-row"><span class="k">Allocated on</span>{{ allocation.allocation_date|date:"d M Y" }}</div>
+    {% else %}<div class="empty-state py-3">No room allocated. <a href="{% url 'allocate_room' %}">Allocate now</a></div>{% endif %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="hms-card"><div class="card-head">Recent Fees</div><div class="table-responsive"><table class="table mb-0"><tbody>
+    {% for f in fees %}<tr><td>&#8377;{{ f.amount }}</td><td>{% if f.payment_date %}{{ f.payment_date|date:"d M Y" }}{% else %}Not Paid Yet{% endif %}</td><td>{% status_badge f.status %}</td></tr>
+    {% empty %}<tr><td class="text-secondary">No fee records.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="hms-card"><div class="card-head">Recent Complaints</div><div class="table-responsive"><table class="table mb-0"><tbody>
+    {% for c in complaints %}<tr><td><a href="{% url 'complaint_details' c.pk %}">{{ c.title|truncatechars:35 }}</a></td><td>{% status_badge c.status %}</td></tr>
+    {% empty %}<tr><td class="text-secondary">No complaints.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock content %}

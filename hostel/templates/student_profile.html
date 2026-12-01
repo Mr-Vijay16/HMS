@@ -1,0 +1,20 @@
+{% extends "master.html" %}
+{% block title %}My Profile{% endblock title %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5"><div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-person-badge me-2 text-primary"></i>Student Details</span></div><div class="card-body-p">
+    <div class="info-row"><span class="k">Student ID</span><strong>{{ student.student_id }}</strong></div>
+    <div class="info-row"><span class="k">Name</span>{{ student.student_name }}</div>
+    <div class="info-row"><span class="k">Course</span>{{ student.course }}</div>
+    <div class="info-row"><span class="k">Year</span>{{ student.year }}</div>
+    <div class="info-row"><span class="k">Room</span>{% if allocation %}{{ allocation.room.room_number }}{% else %}Not allocated{% endif %}</div>
+    <div class="small text-secondary mt-2">Name, ID, course and year can only be changed by the hostel office.</div>
+  </div></div></div>
+  <div class="col-lg-7"><div class="hms-card h-100"><div class="card-head"><span><i class="bi bi-pencil-square me-2 text-primary"></i>Contact Details</span></div>
+    <form method="post" class="card-body-p" novalidate>{% csrf_token %}
+      {% include "_form_fields.html" %}
+      <div class="mt-3 d-flex gap-2"><button class="btn btn-sm btn-grad px-3" type="submit">Save</button>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'reset_password' %}"><i class="bi bi-shield-lock me-1"></i>Reset Password</a></div>
+    </form></div></div>
+</div>
+{% endblock content %}

@@ -1,0 +1,102 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Hostel Management{% endblock title %} | HMS</title>
+  <script>
+    /* runs before first paint -> no flash of the wrong theme */
+    (function(){try{document.documentElement.setAttribute('data-bs-theme',localStorage.getItem('hms-theme')||'light');}catch(e){}})();
+  </script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{% static 'hostel/css/style.css' %}" rel="stylesheet">
+  {% block extra_head %}{% endblock extra_head %}
+</head>
+<body>
+
+<nav class="navbar hms-navbar fixed-top px-3">
+  <div class="d-flex align-items-center gap-2">
+    {% if user.is_authenticated and role %}
+    <button class="btn-nav d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
+    {% endif %}
+    <a class="navbar-brand fw-semibold mb-0" href="{% url 'homepage' %}"><i class="bi bi-building me-1"></i>Hostel Management</a>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <button class="btn-nav" id="themeToggle" type="button" title="Toggle theme"><i class="bi bi-moon-stars-fill"></i></button>
+    {% if user.is_authenticated and role %}
+      <a class="btn-nav text-decoration-none" href="{% url 'notifications' %}" title="Notifications">
+        <i class="bi bi-bell-fill"></i>
+        {% if unread_count %}<span class="badge rounded-pill bg-danger hms-badge">{{ unread_count }}</span>{% endif %}
+      </a>
+      <div class="dropdown">
+        <button class="btn-nav dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="bi bi-person-circle me-1"></i><span class="d-none d-sm-inline">{{ display_name }}</span></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+          <li><a class="dropdown-item" href="{% url 'reset_password' %}"><i class="bi bi-shield-lock me-2"></i>Reset Password</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+              <button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    {% elif not user.is_authenticated %}
+      <a class="btn-nav text-decoration-none" href="{% url 'login' %}">Login</a>
+      <a class="btn-nav text-decoration-none" href="{% url 'signup' %}">Sign Up</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% if user.is_authenticated and role %}
+<div class="offcanvas-lg offcanvas-start hms-sidebar" tabindex="-1" id="sidebar">
+  <div class="offcanvas-header d-lg-none">
+    <span class="text-white fw-semibold">Menu</span>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"></button>
+  </div>
+  <div class="offcanvas-body flex-column p-0 pt-lg-2">
+    <nav class="nav flex-column w-100">
+      <a class="nav-link {% if '/dashboard' in request.path %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+      {% if role == 'admin' %}
+        <div class="side-title">Manage</div>
+        <a class="nav-link {% if '/students/' in request.path %}active{% endif %}" href="{% url 'student_list' %}"><i class="bi bi-people"></i>Students</a>
+        <a class="nav-link {% if '/registrations/' in request.path %}active{% endif %}" href="{% url 'registration_list' %}"><i class="bi bi-person-check"></i>Registrations
+          {% if pending_registrations %}<span class="badge bg-warning text-dark ms-auto">{{ pending_registrations }}</span>{% endif %}</a>
+        <a class="nav-link {% if '/rooms/' in request.path %}active{% endif %}" href="{% url 'room_list' %}"><i class="bi bi-door-open"></i>Rooms</a>
+        <a class="nav-link {% if '/allocations/' in request.path %}active{% endif %}" href="{% url 'allocation_list' %}"><i class="bi bi-key"></i>Allocations</a>
+        <a class="nav-link {% if '/fees/' in request.path %}active{% endif %}" href="{% url 'fee_list' %}"><i class="bi bi-cash-coin"></i>Fees</a>
+        <a class="nav-link {% if '/complaints/' in request.path %}active{% endif %}" href="{% url 'complaint_list' %}"><i class="bi bi-chat-left-text"></i>Complaints</a>
+        <div class="side-title">Insights</div>
+        <a class="nav-link {% if '/reports/' in request.path %}active{% endif %}" href="{% url 'reports' %}"><i class="bi bi-file-earmark-bar-graph"></i>Reports</a>
+      {% else %}
+        <div class="side-title">Hostel</div>
+        <a class="nav-link {% if '/rooms/' in request.path %}active{% endif %}" href="{% url 'room_list' %}"><i class="bi bi-door-open"></i>Rooms</a>
+        <a class="nav-link {% if '/complaints/' in request.path %}active{% endif %}" href="{% url 'complaint_list' %}"><i class="bi bi-chat-left-text"></i>Complaints</a>
+        <a class="nav-link {% if '/fees/' in request.path %}active{% endif %}" href="{% url 'fee_list' %}"><i class="bi bi-cash-coin"></i>My Fees</a>
+        <a class="nav-link {% if '/profile/' in request.path %}active{% endif %}" href="{% url 'profile' %}"><i class="bi bi-person"></i>Profile</a>
+      {% endif %}
+      <a class="nav-link {% if '/notifications/' in request.path %}active{% endif %}" href="{% url 'notifications' %}"><i class="bi bi-bell"></i>Notifications
+        {% if unread_count %}<span class="badge bg-danger ms-auto">{{ unread_count }}</span>{% endif %}</a>
+    </nav>
+  </div>
+</div>
+{% endif %}
+
+<main class="hms-main {% if user.is_authenticated and role %}has-sidebar{% endif %}">
+  <div class="container-fluid p-3 p-md-4">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2" role="alert">
+        {{ message }}<button type="button" class="btn-close py-2" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+    {% block content %}{% endblock content %}
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'hostel/js/theme.js' %}"></script>
+{% block extra_js %}{% endblock extra_js %}
+</body>
+</html>

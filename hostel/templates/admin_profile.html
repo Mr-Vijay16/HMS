@@ -1,0 +1,13 @@
+{% extends "master.html" %}
+{% block title %}My Profile{% endblock title %}
+{% block content %}
+<div class="hms-card mx-auto" style="max-width:720px">
+  <div class="card-head"><span><i class="bi bi-person-gear me-2 text-primary"></i>Admin Profile</span></div>
+  <form method="post" class="card-body-p" novalidate>{% csrf_token %}
+    <div class="info-row mb-3"><span class="k">Username</span><strong>{{ user.username }}</strong></div>
+    {% include "_form_fields.html" %}
+    <div class="mt-3 d-flex gap-2"><button class="btn btn-sm btn-grad px-3" type="submit">Save Profile</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'reset_password' %}"><i class="bi bi-shield-lock me-1"></i>Reset Password</a></div>
+  </form>
+</div>
+{% endblock content %}

@@ -1,0 +1,25 @@
+{% extends "master.html" %}
+{% block title %}Login{% endblock title %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="hms-card auth-card">
+    <div class="card-head justify-content-center"><span><i class="bi bi-box-arrow-in-right me-2 text-primary"></i>Login</span></div>
+    <form method="post" class="card-body-p" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.GET.next }}">
+      {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}
+        {% for e in form.username.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}
+        {% for e in form.password.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+      <button class="btn btn-sm btn-grad w-100" type="submit">Login</button>
+      <div class="text-center mt-3 small">New student? <a href="{% url 'signup' %}">Create Account</a></div>
+      <div class="text-center mt-1 small text-secondary">Forgot your password? Ask the hostel admin to reset it.</div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

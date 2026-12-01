@@ -1,0 +1,24 @@
+{% extends "master.html" %}
+{% block title %}Notifications{% endblock title %}
+{% block content %}
+<div class="page-head"><h1><i class="bi bi-bell me-2 text-primary"></i>Notifications</h1>
+  <form method="post">{% csrf_token %}<input type="hidden" name="all" value="1"><button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-check2-all me-1"></i>Mark all as read</button></form></div>
+{% for n in page %}
+<div class="hms-card mb-2 {% if not n.is_read %}notif-unread{% endif %}"><div class="card-body-p d-flex justify-content-between align-items-start gap-3">
+  <div>
+    <div class="fw-semibold">{% if n.notification_type == 'Complaint' %}<i class="bi bi-chat-left-text text-warning me-1"></i>{% else %}<i class="bi bi-person-check text-primary me-1"></i>{% endif %}{{ n.title }}
+      {% if not n.is_read %}<span class="badge bg-primary ms-1">New</span>{% endif %}</div>
+    <div class="small">{{ n.message }}</div>
+    <div class="small text-secondary mt-1">{{ n.created_at|date:"d M Y, H:i" }}
+      {% if user.is_staff and n.complaint_id %} &middot; <a href="{% url 'complaint_details' n.complaint_id %}">Open complaint</a>{% endif %}
+      {% if user.is_staff and n.notification_type == 'Registration' %} &middot; <a href="{% url 'registration_list' %}">Review registrations</a>{% endif %}
+      {% if not user.is_staff and n.complaint_id %} &middot; <a href="{% url 'complaint_details' n.complaint_id %}">Open complaint</a>{% endif %}</div>
+  </div>
+  {% if not n.is_read %}<form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ n.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn btn-sm btn-outline-secondary text-nowrap" type="submit">Mark as read</button></form>{% endif %}
+</div></div>
+{% empty %}
+<div class="hms-card"><div class="empty-state"><i class="bi bi-bell-slash"></i>You have no notifications.</div></div>
+{% endfor %}
+{% include "_pagination.html" %}
+{% endblock content %}

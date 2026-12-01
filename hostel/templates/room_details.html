@@ -1,0 +1,24 @@
+{% extends "master.html" %}
+{% load hostel_extras %}
+{% block title %}Room {{ room.room_number }}{% endblock title %}
+{% block content %}
+<div class="page-head"><h1>Room {{ room.room_number }} {% status_badge room.room_type %}</h1>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'room_list' %}">Back</a>
+  {% if user.is_staff %}<a class="btn btn-sm btn-grad" href="{% url 'update_room' room.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a>{% endif %}</div></div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="hms-card h-100"><div class="card-head">Details</div><div class="card-body-p">
+    <div class="info-row"><span class="k">Floor</span>{{ room.floor_number }}</div>
+    <div class="info-row"><span class="k">Total beds</span>{{ room.total_beds }}</div>
+    <div class="info-row"><span class="k">Occupied beds</span>{{ room.occupied_beds }}</div>
+    <div class="info-row"><span class="k">Available beds</span><strong>{{ room.available_beds }}</strong></div>
+    <div class="progress mt-3"><div class="progress-bar" style="width:{{ room.occupied_beds|percent:room.total_beds }}%"></div></div>
+    {% if is_my_room %}<div class="alert alert-success py-2 mt-3 mb-0 small"><i class="bi bi-check-circle me-1"></i>This is your room.</div>{% endif %}
+  </div></div></div>
+  {% if user.is_staff %}
+  <div class="col-lg-7"><div class="hms-card h-100"><div class="card-head">Allocated Students ({{ allocations|length }})</div>
+    <div class="table-responsive"><table class="table mb-0"><thead><tr><th>ID</th><th>Name</th><th>Since</th></tr></thead><tbody>
+    {% for a in allocations %}<tr><td>{{ a.student.student_id }}</td><td>{{ a.student.student_name }}</td><td>{{ a.allocation_date|date:"d M Y" }}</td></tr>
+    {% empty %}<tr><td colspan="3"><div class="empty-state py-3">No students in this room.</div></td></tr>{% endfor %}</tbody></table></div></div></div>
+  {% endif %}
+</div>
+{% endblock content %}
